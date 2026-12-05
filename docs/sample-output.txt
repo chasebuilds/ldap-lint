@@ -1,0 +1,191 @@
+ldap-lint 0.1.0  as of 2026-12-01
+inputs: demo/corp-example.ldf, demo/contractors.csv
+objects: computer 15, gmsa 1, group 17, other 9, user 63
+findings: critical 1, high 9, medium 21, low 16, info 4
+
+== CRITICAL ==
+[LL008] Kerberos pre-authentication disabled: svc-backup (user)
+    evidence: userAccountControl 4260352 (0x410200) has DONT_REQ_PREAUTH
+    fix: Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password.
+== HIGH ==
+[LL001] Enabled account not used recently: m.lindqvist-adm (user)
+    evidence: lastLogonTimestamp 2026-06-24 (159 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL005] Password stored with reversible encryption: a.ibarra (user)
+    evidence: userAccountControl 640 (0x280) has ENCRYPTED_TEXT_PWD_ALLOWED
+    fix: Clear the flag, then reset the password so the reversible copy is discarded.
+[LL007] User account with a service principal name: svc-deploy (user)
+    evidence: servicePrincipalName: HOST/deploy01.corp.example; pwdLastSet 2022-02-02
+    fix: Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES.
+[LL008] Kerberos pre-authentication disabled: g.marsh (user)
+    evidence: userAccountControl 4194816 (0x400200) has DONT_REQ_PREAUTH
+    fix: Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password.
+[LL008] Kerberos pre-authentication disabled: svc-legacyscan (user)
+    evidence: userAccountControl 4260352 (0x410200) has DONT_REQ_PREAUTH
+    fix: Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password.
+[LL008] Kerberos pre-authentication disabled: v.moreau (user)
+    evidence: userAccountControl 4194816 (0x400200) has DONT_REQ_PREAUTH
+    fix: Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password.
+[LL009] Unconstrained delegation on a non-DC: APP02$ (computer)
+    evidence: userAccountControl 528384 (0x81000) has TRUSTED_FOR_DELEGATION; not a domain controller
+    fix: Replace with constrained or resource-based constrained delegation; mark admin accounts 'sensitive and cannot be delegated'.
+[LL014] krbtgt password is old: krbtgt (user)
+    evidence: pwdLastSet 2024-06-03 (910 days, limit 180)
+    fix: Reset the krbtgt password twice, allowing replication between resets, following Microsoft's documented procedure.
+[LL016] Privileged primaryGroupID: p.hale (user)
+    evidence: primaryGroupID 512: Administrators > Domain Admins > (primaryGroupID 512) > p.hale; Domain Admins > (primaryGroupID 512) > p.hale
+    fix: Set primaryGroupID back to Domain Users (513) and grant any needed rights through reviewed membership.
+== MEDIUM ==
+[LL001] Enabled account not used recently: d.ngata (user)
+    evidence: lastLogonTimestamp 2026-06-02 (181 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL001] Enabled account not used recently: h.ekwueme (user)
+    evidence: lastLogonTimestamp 2025-08-28 (459 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL001] Enabled account not used recently: j.ortega (user)
+    evidence: lastLogonTimestamp 2026-02-14 (289 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL001] Enabled account not used recently: m.tanaka (user)
+    evidence: lastLogonTimestamp 2025-11-28 (367 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL001] Enabled account not used recently: q.fischer (user)
+    evidence: lastLogonTimestamp 2025-12-28 (337 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL001] Enabled account not used recently: svc-oldcrm (user)
+    evidence: lastLogonTimestamp 2025-10-07 (419 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL001] Enabled account not used recently: x.ibarra (user)
+    evidence: lastLogonTimestamp 2025-12-15 (350 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL003] Password set to never expire: Administrator (user)
+    evidence: userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: svc-backup (user)
+    evidence: userAccountControl 4260352 (0x410200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: svc-deploy (user)
+    evidence: userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL004] Password not required: s.dahl (user)
+    evidence: userAccountControl 544 (0x220) has PASSWD_NOTREQD
+    fix: Clear PASSWD_NOTREQD and set a strong password; check the account does not have an empty one.
+[LL004] Password not required: svc-oldcrm (user)
+    evidence: userAccountControl 66080 (0x10220) has PASSWD_NOTREQD
+    fix: Clear PASSWD_NOTREQD and set a strong password; check the account does not have an empty one.
+[LL006] Disabled account still in a privileged group: old.printadmin (user)
+    evidence: disabled, still in: Print Operators > old.printadmin
+    fix: Remove the account from privileged groups before or when disabling it.
+[LL006] Disabled account still in a privileged group: t.berg-adm (user)
+    evidence: disabled, still in: Administrators > Domain Admins > t.berg-adm; Domain Admins > t.berg-adm
+    fix: Remove the account from privileged groups before or when disabling it.
+[LL007] User account with a service principal name: h.quinn (user)
+    evidence: servicePrincipalName: HTTP/vendor-portal.corp.example; pwdLastSet never
+    fix: Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES.
+[LL007] User account with a service principal name: svc-sql (user)
+    evidence: servicePrincipalName: MSSQLSvc/sql01.corp.example, MSSQLSvc/sql01.corp.example:1433; pwdLastSet 2020-10-10
+    fix: Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES.
+[LL007] User account with a service principal name: svc-web (user)
+    evidence: servicePrincipalName: HTTP/intranet.corp.example; pwdLastSet 2021-03-03
+    fix: Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES.
+[LL013] Privileged account password is old: Administrator (user)
+    evidence: pwdLastSet 2023-02-14 (1385 days, limit 365)
+    fix: Rotate the password now and put privileged accounts on a shorter rotation schedule.
+[LL013] Privileged account password is old: j.okafor-adm (user)
+    evidence: pwdLastSet 2024-09-01 (821 days, limit 365)
+    fix: Rotate the password now and put privileged accounts on a shorter rotation schedule.
+[LL013] Privileged account password is old: svc-backup (user)
+    evidence: pwdLastSet 2021-05-05 (2036 days, limit 365)
+    fix: Rotate the password now and put privileged accounts on a shorter rotation schedule.
+[LL013] Privileged account password is old: svc-deploy (user)
+    evidence: pwdLastSet 2022-02-02 (1763 days, limit 365)
+    fix: Rotate the password now and put privileged accounts on a shorter rotation schedule.
+== LOW ==
+[LL001] Enabled account not used recently: WS-0004$ (computer)
+    evidence: lastLogonTimestamp 2026-05-11 (203 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL001] Enabled account not used recently: WS-0009$ (computer)
+    evidence: lastLogonTimestamp 2026-05-06 (208 days before 2026-12-01, limit 90)
+    fix: Confirm with the owner, then disable the account and remove it after a holding period.
+[LL002] Enabled account never logged on: d.ekwueme (user)
+    evidence: no lastLogonTimestamp; whenCreated 2026-07-14 (139 days ago)
+    fix: Disable unused accounts; provision accounts only when the person starts.
+[LL002] Enabled account never logged on: f.osei (user)
+    evidence: no lastLogonTimestamp; whenCreated 2025-01-20 (679 days ago)
+    fix: Disable unused accounts; provision accounts only when the person starts.
+[LL002] Enabled account never logged on: j.fischer (user)
+    evidence: no lastLogonTimestamp; whenCreated 2026-05-13 (201 days ago)
+    fix: Disable unused accounts; provision accounts only when the person starts.
+[LL002] Enabled account never logged on: k.quist (user)
+    evidence: no lastLogonTimestamp; whenCreated 2026-05-14 (200 days ago)
+    fix: Disable unused accounts; provision accounts only when the person starts.
+[LL003] Password set to never expire: d.ngata (user)
+    evidence: userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: o.fischer (user)
+    evidence: userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: svc-legacyscan (user)
+    evidence: userAccountControl 4260352 (0x410200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: svc-oldcrm (user)
+    evidence: userAccountControl 66080 (0x10220) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: svc-sql (user)
+    evidence: userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: svc-web (user)
+    evidence: userAccountControl 16843264 (0x1010200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL003] Password set to never expire: u.moreau (user)
+    evidence: userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD
+    fix: Clear the flag, or move service workloads to a gMSA so the password rotates automatically.
+[LL011] adminCount=1 but not in any protected group: Helpdesk (group)
+    evidence: adminCount=1, not a member of any protected group (checked transitively)
+    fix: Clear adminCount and re-enable permission inheritance on the object, then review its ACL.
+[LL011] adminCount=1 but not in any protected group: k.nakamura (user)
+    evidence: adminCount=1, not a member of any protected group (checked transitively)
+    fix: Clear adminCount and re-enable permission inheritance on the object, then review its ACL.
+[LL015] Group nesting cycle: IT Ops Leads (group)
+    evidence: cycle: IT Ops Leads > Platform Team > IT Ops Leads
+    fix: Remove one membership link so the groups no longer contain each other.
+== INFO ==
+[LL010] Constrained delegation configured: svc-web (user)
+    evidence: msDS-AllowedToDelegateTo with protocol transition (TRUSTED_TO_AUTH_FOR_DELEGATION): HTTP/reports.corp.example, MSSQLSvc/sql01.corp.example:1433
+    fix: Confirm each target service is still needed and limit the list to what the service uses.
+[LL012] Privileged only through nested groups: j.okafor-adm (user)
+    evidence: effective member via: Administrators > Domain Admins > Tier0 Admins > j.okafor-adm; Domain Admins > Tier0 Admins > j.okafor-adm
+    fix: Confirm the nested grant is intended; prefer direct, reviewed membership for tier 0 groups.
+[LL012] Privileged only through nested groups: m.lindqvist-adm (user)
+    evidence: effective member via: Administrators > Domain Admins > Tier0 Admins > IT Ops Leads > m.lindqvist-adm; Domain Admins > Tier0 Admins > IT Ops Leads > m.lindqvist-adm
+    fix: Confirm the nested grant is intended; prefer direct, reviewed membership for tier 0 groups.
+[LL012] Privileged only through nested groups: svc-deploy (user)
+    evidence: effective member via: Administrators > Domain Admins > Tier0 Admins > IT Ops Leads > Platform Team > svc-deploy; Domain Admins > Tier0 Admins > IT Ops Leads > Platform Team > svc-deploy
+    fix: Confirm the nested grant is intended; prefer direct, reviewed membership for tier 0 groups.
+
+Privileged groups (effective accounts):
+  Domain Admins: 7 accounts, 5 direct members
+    - Domain Admins > Administrator
+    - Domain Admins > a.reyes-adm
+    - Domain Admins > t.berg-adm [disabled]
+    - Domain Admins > (primaryGroupID 512) > p.hale
+    - Domain Admins > Tier0 Admins > j.okafor-adm
+    - Domain Admins > Tier0 Admins > IT Ops Leads > m.lindqvist-adm
+    - Domain Admins > Tier0 Admins > IT Ops Leads > Platform Team > svc-deploy
+  Schema Admins: 1 account, 1 direct member
+    - Schema Admins > Administrator
+  Enterprise Admins: 1 account, 1 direct member
+    - Enterprise Admins > Administrator
+  Administrators: 7 accounts, 3 direct members
+    - Administrators > Administrator
+    - Administrators > Domain Admins > a.reyes-adm
+    - Administrators > Domain Admins > t.berg-adm [disabled]
+    - Administrators > Domain Admins > (primaryGroupID 512) > p.hale
+    - Administrators > Domain Admins > Tier0 Admins > j.okafor-adm
+    - Administrators > Domain Admins > Tier0 Admins > IT Ops Leads > m.lindqvist-adm
+    - Administrators > Domain Admins > Tier0 Admins > IT Ops Leads > Platform Team > svc-deploy
+  Account Operators: 0 accounts, 0 direct members
+  Server Operators: 0 accounts, 0 direct members
+  Print Operators: 1 account, 1 direct member
+    - Print Operators > old.printadmin [disabled]
+  Backup Operators: 1 account, 1 direct member
+    - Backup Operators > svc-backup

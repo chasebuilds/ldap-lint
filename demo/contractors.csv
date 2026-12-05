@@ -1,0 +1,8 @@
+#TYPE Microsoft.ActiveDirectory.Management.ADUser
+DistinguishedName,SamAccountName,Enabled,LastLogonDate,Created,PasswordNeverExpires,DoesNotRequirePreAuth,ServicePrincipalNames,ObjectClass,SID,MemberOf
+"CN=c.vance,OU=Contractors,OU=Corp,DC=corp,DC=example",c.vance,True,11/24/2026 4:10:00 PM,9/1/2026 9:00:00 AM,False,False,,user,S-1-5-21-1111111111-2222222222-3333333333-2601,"CN=Engineering,OU=Groups,OU=Corp,DC=corp,DC=example"
+"CN=d.ngata,OU=Contractors,OU=Corp,DC=corp,DC=example",d.ngata,True,6/2/2026 11:00:00 AM,1/15/2026 9:00:00 AM,True,False,,user,S-1-5-21-1111111111-2222222222-3333333333-2602,"CN=Engineering,OU=Groups,OU=Corp,DC=corp,DC=example"
+"CN=e.lowe,OU=Contractors,OU=Corp,DC=corp,DC=example",e.lowe,False,3/3/2026 2:00:00 PM,1/15/2026 9:00:00 AM,False,False,,user,S-1-5-21-1111111111-2222222222-3333333333-2603,"CN=Engineering,OU=Groups,OU=Corp,DC=corp,DC=example"
+"CN=f.osei,OU=Contractors,OU=Corp,DC=corp,DC=example",f.osei,True,,1/20/2025 9:00:00 AM,False,False,,user,S-1-5-21-1111111111-2222222222-3333333333-2604,"CN=Engineering,OU=Groups,OU=Corp,DC=corp,DC=example"
+"CN=g.marsh,OU=Contractors,OU=Corp,DC=corp,DC=example",g.marsh,True,11/28/2026 8:30:00 AM,10/1/2026 9:00:00 AM,False,True,,user,S-1-5-21-1111111111-2222222222-3333333333-2605,"CN=Engineering,OU=Groups,OU=Corp,DC=corp,DC=example"
+"CN=h.quinn,OU=Contractors,OU=Corp,DC=corp,DC=example",h.quinn,True,11/30/2026 1:15:00 PM,8/12/2026 9:00:00 AM,False,False,HTTP/vendor-portal.corp.example,user,S-1-5-21-1111111111-2222222222-3333333333-2606,"CN=Engineering,OU=Groups,OU=Corp,DC=corp,DC=example"

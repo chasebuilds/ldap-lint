@@ -1,0 +1,2395 @@
+{
+  "tool": "ldap-lint",
+  "version": "0.1.0",
+  "as_of": "2026-12-01",
+  "settings": {
+    "stale_days": 90,
+    "priv_pwd_days": 365,
+    "krbtgt_days": 180
+  },
+  "inputs": [
+    "demo/corp-example.ldf",
+    "demo/contractors.csv"
+  ],
+  "objects": {
+    "computer": 15,
+    "gmsa": 1,
+    "group": 17,
+    "other": 9,
+    "user": 63
+  },
+  "severity_counts": {
+    "critical": 1,
+    "high": 9,
+    "medium": 21,
+    "low": 16,
+    "info": 4
+  },
+  "checks": [
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "title": "Enabled account not used recently",
+      "severity": "medium",
+      "rationale": "Unused enabled accounts are easy to take over unnoticed. Privileged ones are high, computers low."
+    },
+    {
+      "id": "LL002",
+      "check": "never-logged-on",
+      "title": "Enabled account never logged on",
+      "severity": "low",
+      "rationale": "Created more than N days ago and never used, often a leftover from provisioning."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "title": "Password set to never expire",
+      "severity": "low",
+      "rationale": "DONT_EXPIRE_PASSWORD (0x10000) keeps one password forever. Medium on privileged accounts."
+    },
+    {
+      "id": "LL004",
+      "check": "password-not-required",
+      "title": "Password not required",
+      "severity": "medium",
+      "rationale": "PASSWD_NOTREQD (0x20) allows an empty password. High on privileged accounts."
+    },
+    {
+      "id": "LL005",
+      "check": "reversible-encryption",
+      "title": "Password stored with reversible encryption",
+      "severity": "high",
+      "rationale": "ENCRYPTED_TEXT_PWD_ALLOWED (0x80) stores the password in a recoverable form."
+    },
+    {
+      "id": "LL006",
+      "check": "disabled-privileged",
+      "title": "Disabled account still in a privileged group",
+      "severity": "medium",
+      "rationale": "Re-enabling the account restores admin rights instantly; membership should be removed."
+    },
+    {
+      "id": "LL007",
+      "check": "kerberoastable",
+      "title": "User account with a service principal name",
+      "severity": "medium",
+      "rationale": "Service tickets for user accounts can be cracked offline if the password is weak. High if privileged."
+    },
+    {
+      "id": "LL008",
+      "check": "asrep-roastable",
+      "title": "Kerberos pre-authentication disabled",
+      "severity": "high",
+      "rationale": "DONT_REQ_PREAUTH (0x400000) lets anyone request crackable material. Critical if privileged."
+    },
+    {
+      "id": "LL009",
+      "check": "unconstrained-delegation",
+      "title": "Unconstrained delegation on a non-DC",
+      "severity": "high",
+      "rationale": "TRUSTED_FOR_DELEGATION (0x80000) caches tickets of anyone who connects."
+    },
+    {
+      "id": "LL010",
+      "check": "constrained-delegation",
+      "title": "Constrained delegation configured",
+      "severity": "info",
+      "rationale": "msDS-AllowedToDelegateTo is listed for review; protocol transition is noted."
+    },
+    {
+      "id": "LL011",
+      "check": "admincount-orphan",
+      "title": "adminCount=1 but not in any protected group",
+      "severity": "low",
+      "rationale": "Leftover AdminSDHolder state blocks permission inheritance and hides past admin rights."
+    },
+    {
+      "id": "LL012",
+      "check": "nested-privilege",
+      "title": "Privileged only through nested groups",
+      "severity": "info",
+      "rationale": "Indirect membership is easy to miss in a members tab; the path is shown."
+    },
+    {
+      "id": "LL013",
+      "check": "privileged-password-age",
+      "title": "Privileged account password is old",
+      "severity": "medium",
+      "rationale": "Admin passwords older than the limit (default 365 days) should be rotated."
+    },
+    {
+      "id": "LL014",
+      "check": "krbtgt-password-age",
+      "title": "krbtgt password is old",
+      "severity": "medium",
+      "rationale": "An old krbtgt key widens the window for forged tickets. High past twice the limit."
+    },
+    {
+      "id": "LL015",
+      "check": "group-cycle",
+      "title": "Group nesting cycle",
+      "severity": "low",
+      "rationale": "Circular nesting confuses tooling and reviews; break the loop."
+    },
+    {
+      "id": "LL016",
+      "check": "privileged-primary-group",
+      "title": "Privileged primaryGroupID",
+      "severity": "high",
+      "rationale": "Membership through primaryGroupID does not appear in the group's member list."
+    }
+  ],
+  "findings": [
+    {
+      "id": "LL008",
+      "check": "asrep-roastable",
+      "severity": "critical",
+      "title": "Kerberos pre-authentication disabled",
+      "dn": "CN=svc-backup,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-backup",
+      "kind": "user",
+      "evidence": "userAccountControl 4260352 (0x410200) has DONT_REQ_PREAUTH",
+      "fix": "Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "high",
+      "title": "Enabled account not used recently",
+      "dn": "CN=m.lindqvist-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "sam": "m.lindqvist-adm",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2026-06-24 (159 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL005",
+      "check": "reversible-encryption",
+      "severity": "high",
+      "title": "Password stored with reversible encryption",
+      "dn": "CN=a.ibarra,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "a.ibarra",
+      "kind": "user",
+      "evidence": "userAccountControl 640 (0x280) has ENCRYPTED_TEXT_PWD_ALLOWED",
+      "fix": "Clear the flag, then reset the password so the reversible copy is discarded."
+    },
+    {
+      "id": "LL007",
+      "check": "kerberoastable",
+      "severity": "high",
+      "title": "User account with a service principal name",
+      "dn": "CN=svc-deploy,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-deploy",
+      "kind": "user",
+      "evidence": "servicePrincipalName: HOST/deploy01.corp.example; pwdLastSet 2022-02-02",
+      "fix": "Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES."
+    },
+    {
+      "id": "LL008",
+      "check": "asrep-roastable",
+      "severity": "high",
+      "title": "Kerberos pre-authentication disabled",
+      "dn": "CN=g.marsh,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "sam": "g.marsh",
+      "kind": "user",
+      "evidence": "userAccountControl 4194816 (0x400200) has DONT_REQ_PREAUTH",
+      "fix": "Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password."
+    },
+    {
+      "id": "LL008",
+      "check": "asrep-roastable",
+      "severity": "high",
+      "title": "Kerberos pre-authentication disabled",
+      "dn": "CN=svc-legacyscan,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-legacyscan",
+      "kind": "user",
+      "evidence": "userAccountControl 4260352 (0x410200) has DONT_REQ_PREAUTH",
+      "fix": "Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password."
+    },
+    {
+      "id": "LL008",
+      "check": "asrep-roastable",
+      "severity": "high",
+      "title": "Kerberos pre-authentication disabled",
+      "dn": "CN=v.moreau,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "v.moreau",
+      "kind": "user",
+      "evidence": "userAccountControl 4194816 (0x400200) has DONT_REQ_PREAUTH",
+      "fix": "Enable Kerberos pre-authentication (clear DONT_REQ_PREAUTH) and reset the password."
+    },
+    {
+      "id": "LL009",
+      "check": "unconstrained-delegation",
+      "severity": "high",
+      "title": "Unconstrained delegation on a non-DC",
+      "dn": "CN=APP02,OU=Servers,OU=Corp,DC=corp,DC=example",
+      "sam": "APP02$",
+      "kind": "computer",
+      "evidence": "userAccountControl 528384 (0x81000) has TRUSTED_FOR_DELEGATION; not a domain controller",
+      "fix": "Replace with constrained or resource-based constrained delegation; mark admin accounts 'sensitive and cannot be delegated'."
+    },
+    {
+      "id": "LL014",
+      "check": "krbtgt-password-age",
+      "severity": "high",
+      "title": "krbtgt password is old",
+      "dn": "CN=krbtgt,CN=Users,DC=corp,DC=example",
+      "sam": "krbtgt",
+      "kind": "user",
+      "evidence": "pwdLastSet 2024-06-03 (910 days, limit 180)",
+      "fix": "Reset the krbtgt password twice, allowing replication between resets, following Microsoft's documented procedure."
+    },
+    {
+      "id": "LL016",
+      "check": "privileged-primary-group",
+      "severity": "high",
+      "title": "Privileged primaryGroupID",
+      "dn": "CN=p.hale,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "p.hale",
+      "kind": "user",
+      "evidence": "primaryGroupID 512: Administrators > Domain Admins > (primaryGroupID 512) > p.hale; Domain Admins > (primaryGroupID 512) > p.hale",
+      "fix": "Set primaryGroupID back to Domain Users (513) and grant any needed rights through reviewed membership."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "medium",
+      "title": "Enabled account not used recently",
+      "dn": "CN=d.ngata,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "sam": "d.ngata",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2026-06-02 (181 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "medium",
+      "title": "Enabled account not used recently",
+      "dn": "CN=h.ekwueme,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "h.ekwueme",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2025-08-28 (459 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "medium",
+      "title": "Enabled account not used recently",
+      "dn": "CN=j.ortega,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "j.ortega",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2026-02-14 (289 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "medium",
+      "title": "Enabled account not used recently",
+      "dn": "CN=m.tanaka,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "m.tanaka",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2025-11-28 (367 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "medium",
+      "title": "Enabled account not used recently",
+      "dn": "CN=q.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "q.fischer",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2025-12-28 (337 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "medium",
+      "title": "Enabled account not used recently",
+      "dn": "CN=svc-oldcrm,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-oldcrm",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2025-10-07 (419 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "medium",
+      "title": "Enabled account not used recently",
+      "dn": "CN=x.ibarra,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "x.ibarra",
+      "kind": "user",
+      "evidence": "lastLogonTimestamp 2025-12-15 (350 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "medium",
+      "title": "Password set to never expire",
+      "dn": "CN=Administrator,CN=Users,DC=corp,DC=example",
+      "sam": "Administrator",
+      "kind": "user",
+      "evidence": "userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "medium",
+      "title": "Password set to never expire",
+      "dn": "CN=svc-backup,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-backup",
+      "kind": "user",
+      "evidence": "userAccountControl 4260352 (0x410200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "medium",
+      "title": "Password set to never expire",
+      "dn": "CN=svc-deploy,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-deploy",
+      "kind": "user",
+      "evidence": "userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL004",
+      "check": "password-not-required",
+      "severity": "medium",
+      "title": "Password not required",
+      "dn": "CN=s.dahl,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "s.dahl",
+      "kind": "user",
+      "evidence": "userAccountControl 544 (0x220) has PASSWD_NOTREQD",
+      "fix": "Clear PASSWD_NOTREQD and set a strong password; check the account does not have an empty one."
+    },
+    {
+      "id": "LL004",
+      "check": "password-not-required",
+      "severity": "medium",
+      "title": "Password not required",
+      "dn": "CN=svc-oldcrm,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-oldcrm",
+      "kind": "user",
+      "evidence": "userAccountControl 66080 (0x10220) has PASSWD_NOTREQD",
+      "fix": "Clear PASSWD_NOTREQD and set a strong password; check the account does not have an empty one."
+    },
+    {
+      "id": "LL006",
+      "check": "disabled-privileged",
+      "severity": "medium",
+      "title": "Disabled account still in a privileged group",
+      "dn": "CN=old.printadmin,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "old.printadmin",
+      "kind": "user",
+      "evidence": "disabled, still in: Print Operators > old.printadmin",
+      "fix": "Remove the account from privileged groups before or when disabling it."
+    },
+    {
+      "id": "LL006",
+      "check": "disabled-privileged",
+      "severity": "medium",
+      "title": "Disabled account still in a privileged group",
+      "dn": "CN=t.berg-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "sam": "t.berg-adm",
+      "kind": "user",
+      "evidence": "disabled, still in: Administrators > Domain Admins > t.berg-adm; Domain Admins > t.berg-adm",
+      "fix": "Remove the account from privileged groups before or when disabling it."
+    },
+    {
+      "id": "LL007",
+      "check": "kerberoastable",
+      "severity": "medium",
+      "title": "User account with a service principal name",
+      "dn": "CN=h.quinn,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "sam": "h.quinn",
+      "kind": "user",
+      "evidence": "servicePrincipalName: HTTP/vendor-portal.corp.example; pwdLastSet never",
+      "fix": "Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES."
+    },
+    {
+      "id": "LL007",
+      "check": "kerberoastable",
+      "severity": "medium",
+      "title": "User account with a service principal name",
+      "dn": "CN=svc-sql,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-sql",
+      "kind": "user",
+      "evidence": "servicePrincipalName: MSSQLSvc/sql01.corp.example, MSSQLSvc/sql01.corp.example:1433; pwdLastSet 2020-10-10",
+      "fix": "Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES."
+    },
+    {
+      "id": "LL007",
+      "check": "kerberoastable",
+      "severity": "medium",
+      "title": "User account with a service principal name",
+      "dn": "CN=svc-web,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-web",
+      "kind": "user",
+      "evidence": "servicePrincipalName: HTTP/intranet.corp.example; pwdLastSet 2021-03-03",
+      "fix": "Move the service to a gMSA, remove SPNs that are no longer used, or set a long random password and require AES."
+    },
+    {
+      "id": "LL013",
+      "check": "privileged-password-age",
+      "severity": "medium",
+      "title": "Privileged account password is old",
+      "dn": "CN=Administrator,CN=Users,DC=corp,DC=example",
+      "sam": "Administrator",
+      "kind": "user",
+      "evidence": "pwdLastSet 2023-02-14 (1385 days, limit 365)",
+      "fix": "Rotate the password now and put privileged accounts on a shorter rotation schedule."
+    },
+    {
+      "id": "LL013",
+      "check": "privileged-password-age",
+      "severity": "medium",
+      "title": "Privileged account password is old",
+      "dn": "CN=j.okafor-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "sam": "j.okafor-adm",
+      "kind": "user",
+      "evidence": "pwdLastSet 2024-09-01 (821 days, limit 365)",
+      "fix": "Rotate the password now and put privileged accounts on a shorter rotation schedule."
+    },
+    {
+      "id": "LL013",
+      "check": "privileged-password-age",
+      "severity": "medium",
+      "title": "Privileged account password is old",
+      "dn": "CN=svc-backup,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-backup",
+      "kind": "user",
+      "evidence": "pwdLastSet 2021-05-05 (2036 days, limit 365)",
+      "fix": "Rotate the password now and put privileged accounts on a shorter rotation schedule."
+    },
+    {
+      "id": "LL013",
+      "check": "privileged-password-age",
+      "severity": "medium",
+      "title": "Privileged account password is old",
+      "dn": "CN=svc-deploy,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-deploy",
+      "kind": "user",
+      "evidence": "pwdLastSet 2022-02-02 (1763 days, limit 365)",
+      "fix": "Rotate the password now and put privileged accounts on a shorter rotation schedule."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "low",
+      "title": "Enabled account not used recently",
+      "dn": "CN=WS-0004,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "sam": "WS-0004$",
+      "kind": "computer",
+      "evidence": "lastLogonTimestamp 2026-05-11 (203 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL001",
+      "check": "stale-account",
+      "severity": "low",
+      "title": "Enabled account not used recently",
+      "dn": "CN=WS-0009,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "sam": "WS-0009$",
+      "kind": "computer",
+      "evidence": "lastLogonTimestamp 2026-05-06 (208 days before 2026-12-01, limit 90)",
+      "fix": "Confirm with the owner, then disable the account and remove it after a holding period."
+    },
+    {
+      "id": "LL002",
+      "check": "never-logged-on",
+      "severity": "low",
+      "title": "Enabled account never logged on",
+      "dn": "CN=d.ekwueme,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "d.ekwueme",
+      "kind": "user",
+      "evidence": "no lastLogonTimestamp; whenCreated 2026-07-14 (139 days ago)",
+      "fix": "Disable unused accounts; provision accounts only when the person starts."
+    },
+    {
+      "id": "LL002",
+      "check": "never-logged-on",
+      "severity": "low",
+      "title": "Enabled account never logged on",
+      "dn": "CN=f.osei,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "sam": "f.osei",
+      "kind": "user",
+      "evidence": "no lastLogonTimestamp; whenCreated 2025-01-20 (679 days ago)",
+      "fix": "Disable unused accounts; provision accounts only when the person starts."
+    },
+    {
+      "id": "LL002",
+      "check": "never-logged-on",
+      "severity": "low",
+      "title": "Enabled account never logged on",
+      "dn": "CN=j.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "j.fischer",
+      "kind": "user",
+      "evidence": "no lastLogonTimestamp; whenCreated 2026-05-13 (201 days ago)",
+      "fix": "Disable unused accounts; provision accounts only when the person starts."
+    },
+    {
+      "id": "LL002",
+      "check": "never-logged-on",
+      "severity": "low",
+      "title": "Enabled account never logged on",
+      "dn": "CN=k.quist,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "k.quist",
+      "kind": "user",
+      "evidence": "no lastLogonTimestamp; whenCreated 2026-05-14 (200 days ago)",
+      "fix": "Disable unused accounts; provision accounts only when the person starts."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "low",
+      "title": "Password set to never expire",
+      "dn": "CN=d.ngata,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "sam": "d.ngata",
+      "kind": "user",
+      "evidence": "userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "low",
+      "title": "Password set to never expire",
+      "dn": "CN=o.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "o.fischer",
+      "kind": "user",
+      "evidence": "userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "low",
+      "title": "Password set to never expire",
+      "dn": "CN=svc-legacyscan,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-legacyscan",
+      "kind": "user",
+      "evidence": "userAccountControl 4260352 (0x410200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "low",
+      "title": "Password set to never expire",
+      "dn": "CN=svc-oldcrm,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-oldcrm",
+      "kind": "user",
+      "evidence": "userAccountControl 66080 (0x10220) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "low",
+      "title": "Password set to never expire",
+      "dn": "CN=svc-sql,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-sql",
+      "kind": "user",
+      "evidence": "userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "low",
+      "title": "Password set to never expire",
+      "dn": "CN=svc-web,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-web",
+      "kind": "user",
+      "evidence": "userAccountControl 16843264 (0x1010200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL003",
+      "check": "password-never-expires",
+      "severity": "low",
+      "title": "Password set to never expire",
+      "dn": "CN=u.moreau,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "u.moreau",
+      "kind": "user",
+      "evidence": "userAccountControl 66048 (0x10200) has DONT_EXPIRE_PASSWORD",
+      "fix": "Clear the flag, or move service workloads to a gMSA so the password rotates automatically."
+    },
+    {
+      "id": "LL011",
+      "check": "admincount-orphan",
+      "severity": "low",
+      "title": "adminCount=1 but not in any protected group",
+      "dn": "CN=Helpdesk,OU=Groups,OU=Corp,DC=corp,DC=example",
+      "sam": "Helpdesk",
+      "kind": "group",
+      "evidence": "adminCount=1, not a member of any protected group (checked transitively)",
+      "fix": "Clear adminCount and re-enable permission inheritance on the object, then review its ACL."
+    },
+    {
+      "id": "LL011",
+      "check": "admincount-orphan",
+      "severity": "low",
+      "title": "adminCount=1 but not in any protected group",
+      "dn": "CN=k.nakamura,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "sam": "k.nakamura",
+      "kind": "user",
+      "evidence": "adminCount=1, not a member of any protected group (checked transitively)",
+      "fix": "Clear adminCount and re-enable permission inheritance on the object, then review its ACL."
+    },
+    {
+      "id": "LL015",
+      "check": "group-cycle",
+      "severity": "low",
+      "title": "Group nesting cycle",
+      "dn": "CN=IT Ops Leads,OU=Groups,OU=Corp,DC=corp,DC=example",
+      "sam": "IT Ops Leads",
+      "kind": "group",
+      "evidence": "cycle: IT Ops Leads > Platform Team > IT Ops Leads",
+      "fix": "Remove one membership link so the groups no longer contain each other."
+    },
+    {
+      "id": "LL010",
+      "check": "constrained-delegation",
+      "severity": "info",
+      "title": "Constrained delegation configured",
+      "dn": "CN=svc-web,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-web",
+      "kind": "user",
+      "evidence": "msDS-AllowedToDelegateTo with protocol transition (TRUSTED_TO_AUTH_FOR_DELEGATION): HTTP/reports.corp.example, MSSQLSvc/sql01.corp.example:1433",
+      "fix": "Confirm each target service is still needed and limit the list to what the service uses."
+    },
+    {
+      "id": "LL012",
+      "check": "nested-privilege",
+      "severity": "info",
+      "title": "Privileged only through nested groups",
+      "dn": "CN=j.okafor-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "sam": "j.okafor-adm",
+      "kind": "user",
+      "evidence": "effective member via: Administrators > Domain Admins > Tier0 Admins > j.okafor-adm; Domain Admins > Tier0 Admins > j.okafor-adm",
+      "fix": "Confirm the nested grant is intended; prefer direct, reviewed membership for tier 0 groups."
+    },
+    {
+      "id": "LL012",
+      "check": "nested-privilege",
+      "severity": "info",
+      "title": "Privileged only through nested groups",
+      "dn": "CN=m.lindqvist-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "sam": "m.lindqvist-adm",
+      "kind": "user",
+      "evidence": "effective member via: Administrators > Domain Admins > Tier0 Admins > IT Ops Leads > m.lindqvist-adm; Domain Admins > Tier0 Admins > IT Ops Leads > m.lindqvist-adm",
+      "fix": "Confirm the nested grant is intended; prefer direct, reviewed membership for tier 0 groups."
+    },
+    {
+      "id": "LL012",
+      "check": "nested-privilege",
+      "severity": "info",
+      "title": "Privileged only through nested groups",
+      "dn": "CN=svc-deploy,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "sam": "svc-deploy",
+      "kind": "user",
+      "evidence": "effective member via: Administrators > Domain Admins > Tier0 Admins > IT Ops Leads > Platform Team > svc-deploy; Domain Admins > Tier0 Admins > IT Ops Leads > Platform Team > svc-deploy",
+      "fix": "Confirm the nested grant is intended; prefer direct, reviewed membership for tier 0 groups."
+    }
+  ],
+  "privileged_groups": [
+    {
+      "group": "Domain Admins",
+      "dn": "CN=Domain Admins,CN=Users,DC=corp,DC=example",
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-512",
+      "direct": 5,
+      "effective_accounts": 7,
+      "members": [
+        {
+          "name": "Administrator",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "Administrator"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        },
+        {
+          "name": "Tier0 Admins",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "Tier0 Admins"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        },
+        {
+          "name": "a.reyes-adm",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "a.reyes-adm"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        },
+        {
+          "name": "t.berg-adm",
+          "kind": "user",
+          "enabled": false,
+          "path": [
+            "Domain Admins",
+            "t.berg-adm"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        },
+        {
+          "name": "p.hale",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "(primaryGroupID 512)",
+            "p.hale"
+          ],
+          "nested": false,
+          "via_primary_group": true
+        },
+        {
+          "name": "IT Ops Leads",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "j.okafor-adm",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "Tier0 Admins",
+            "j.okafor-adm"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "Platform Team",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads",
+            "Platform Team"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "m.lindqvist-adm",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads",
+            "m.lindqvist-adm"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "svc-deploy",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads",
+            "Platform Team",
+            "svc-deploy"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        }
+      ]
+    },
+    {
+      "group": "Schema Admins",
+      "dn": "CN=Schema Admins,CN=Users,DC=corp,DC=example",
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-518",
+      "direct": 1,
+      "effective_accounts": 1,
+      "members": [
+        {
+          "name": "Administrator",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Schema Admins",
+            "Administrator"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        }
+      ]
+    },
+    {
+      "group": "Enterprise Admins",
+      "dn": "CN=Enterprise Admins,CN=Users,DC=corp,DC=example",
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-519",
+      "direct": 1,
+      "effective_accounts": 1,
+      "members": [
+        {
+          "name": "Administrator",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Enterprise Admins",
+            "Administrator"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        }
+      ]
+    },
+    {
+      "group": "Administrators",
+      "dn": "CN=Administrators,CN=Builtin,DC=corp,DC=example",
+      "sid": "S-1-5-32-544",
+      "direct": 3,
+      "effective_accounts": 7,
+      "members": [
+        {
+          "name": "Administrator",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Administrator"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        },
+        {
+          "name": "Domain Admins",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        },
+        {
+          "name": "Enterprise Admins",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Enterprise Admins"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        },
+        {
+          "name": "Tier0 Admins",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "Tier0 Admins"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "a.reyes-adm",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "a.reyes-adm"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "t.berg-adm",
+          "kind": "user",
+          "enabled": false,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "t.berg-adm"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "p.hale",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "(primaryGroupID 512)",
+            "p.hale"
+          ],
+          "nested": true,
+          "via_primary_group": true
+        },
+        {
+          "name": "IT Ops Leads",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "j.okafor-adm",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "Tier0 Admins",
+            "j.okafor-adm"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "Platform Team",
+          "kind": "group",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads",
+            "Platform Team"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "m.lindqvist-adm",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads",
+            "m.lindqvist-adm"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        },
+        {
+          "name": "svc-deploy",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Administrators",
+            "Domain Admins",
+            "Tier0 Admins",
+            "IT Ops Leads",
+            "Platform Team",
+            "svc-deploy"
+          ],
+          "nested": true,
+          "via_primary_group": false
+        }
+      ]
+    },
+    {
+      "group": "Account Operators",
+      "dn": "CN=Account Operators,CN=Builtin,DC=corp,DC=example",
+      "sid": "S-1-5-32-548",
+      "direct": 0,
+      "effective_accounts": 0,
+      "members": []
+    },
+    {
+      "group": "Server Operators",
+      "dn": "CN=Server Operators,CN=Builtin,DC=corp,DC=example",
+      "sid": "S-1-5-32-549",
+      "direct": 0,
+      "effective_accounts": 0,
+      "members": []
+    },
+    {
+      "group": "Print Operators",
+      "dn": "CN=Print Operators,CN=Builtin,DC=corp,DC=example",
+      "sid": "S-1-5-32-550",
+      "direct": 1,
+      "effective_accounts": 1,
+      "members": [
+        {
+          "name": "old.printadmin",
+          "kind": "user",
+          "enabled": false,
+          "path": [
+            "Print Operators",
+            "old.printadmin"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        }
+      ]
+    },
+    {
+      "group": "Backup Operators",
+      "dn": "CN=Backup Operators,CN=Builtin,DC=corp,DC=example",
+      "sid": "S-1-5-32-551",
+      "direct": 1,
+      "effective_accounts": 1,
+      "members": [
+        {
+          "name": "svc-backup",
+          "kind": "user",
+          "enabled": true,
+          "path": [
+            "Backup Operators",
+            "svc-backup"
+          ],
+          "nested": false,
+          "via_primary_group": false
+        }
+      ]
+    }
+  ],
+  "cycles": [
+    [
+      "IT Ops Leads",
+      "Platform Team"
+    ]
+  ],
+  "accounts": [
+    {
+      "sam": "a.ibarra",
+      "dn": "CN=a.ibarra,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-20",
+      "pwd_last_set": "2026-11-16",
+      "created": "2020-06-06",
+      "uac": 640,
+      "uac_flags": [
+        "ENCRYPTED_TEXT_PWD_ALLOWED",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1232",
+      "findings": 1
+    },
+    {
+      "sam": "a.reyes-adm",
+      "dn": "CN=a.reyes-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": true,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": "2026-10-22",
+      "created": "2022-05-09",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1201",
+      "findings": 0
+    },
+    {
+      "sam": "Administrator",
+      "dn": "CN=Administrator,CN=Users,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": true,
+      "last_logon": "2026-11-19",
+      "pwd_last_set": "2023-02-14",
+      "created": "2019-03-04",
+      "uac": 66048,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-500",
+      "findings": 2
+    },
+    {
+      "sam": "b.hartley",
+      "dn": "CN=b.hartley,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": "2026-11-14",
+      "created": "2020-07-28",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1249",
+      "findings": 0
+    },
+    {
+      "sam": "c.castillo",
+      "dn": "CN=c.castillo,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-15",
+      "pwd_last_set": "2026-09-30",
+      "created": "2021-11-11",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1217",
+      "findings": 0
+    },
+    {
+      "sam": "c.vance",
+      "dn": "CN=c.vance,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-24",
+      "pwd_last_set": null,
+      "created": "2026-09-01",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-2601",
+      "findings": 0
+    },
+    {
+      "sam": "d.ekwueme",
+      "dn": "CN=d.ekwueme,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": null,
+      "pwd_last_set": "2026-11-01",
+      "created": "2026-07-14",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1237",
+      "findings": 1
+    },
+    {
+      "sam": "d.ngata",
+      "dn": "CN=d.ngata,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-06-02",
+      "pwd_last_set": null,
+      "created": "2026-01-15",
+      "uac": 66048,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-2602",
+      "findings": 2
+    },
+    {
+      "sam": "e.hartley",
+      "dn": "CN=e.hartley,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-21",
+      "pwd_last_set": "2026-09-27",
+      "created": "2020-02-26",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1215",
+      "findings": 0
+    },
+    {
+      "sam": "e.lowe",
+      "dn": "CN=e.lowe,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": false,
+      "privileged": false,
+      "last_logon": "2026-03-03",
+      "pwd_last_set": null,
+      "created": "2026-01-15",
+      "uac": 514,
+      "uac_flags": [
+        "ACCOUNTDISABLE",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-2603",
+      "findings": 0
+    },
+    {
+      "sam": "e.rahman",
+      "dn": "CN=e.rahman,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-13",
+      "pwd_last_set": "2026-10-09",
+      "created": "2022-10-16",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1247",
+      "findings": 0
+    },
+    {
+      "sam": "f.gallo",
+      "dn": "CN=f.gallo,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-12",
+      "pwd_last_set": "2026-09-15",
+      "created": "2024-01-11",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1241",
+      "findings": 0
+    },
+    {
+      "sam": "f.osei",
+      "dn": "CN=f.osei,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": null,
+      "pwd_last_set": null,
+      "created": "2025-01-20",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-2604",
+      "findings": 1
+    },
+    {
+      "sam": "g.fischer",
+      "dn": "CN=g.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": "2026-10-26",
+      "created": "2025-06-05",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1216",
+      "findings": 0
+    },
+    {
+      "sam": "g.kowalski",
+      "dn": "CN=g.kowalski,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-20",
+      "pwd_last_set": "2026-11-25",
+      "created": "2022-11-27",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1254",
+      "findings": 0
+    },
+    {
+      "sam": "g.marsh",
+      "dn": "CN=g.marsh,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": null,
+      "created": "2026-10-01",
+      "uac": 4194816,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_REQ_PREAUTH"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-2605",
+      "findings": 1
+    },
+    {
+      "sam": "Guest",
+      "dn": "CN=Guest,CN=Users,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": false,
+      "privileged": false,
+      "last_logon": null,
+      "pwd_last_set": "2019-03-04",
+      "created": "2019-03-04",
+      "uac": 66082,
+      "uac_flags": [
+        "ACCOUNTDISABLE",
+        "PASSWD_NOTREQD",
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-501",
+      "findings": 0
+    },
+    {
+      "sam": "h.ekwueme",
+      "dn": "CN=h.ekwueme,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2025-08-28",
+      "pwd_last_set": "2026-09-30",
+      "created": "2021-05-15",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1218",
+      "findings": 1
+    },
+    {
+      "sam": "h.quinn",
+      "dn": "CN=h.quinn,OU=Contractors,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": null,
+      "created": "2026-08-12",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-2606",
+      "findings": 1
+    },
+    {
+      "sam": "j.fischer",
+      "dn": "CN=j.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": null,
+      "pwd_last_set": "2026-10-14",
+      "created": "2026-05-13",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1222",
+      "findings": 1
+    },
+    {
+      "sam": "j.okafor-adm",
+      "dn": "CN=j.okafor-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": true,
+      "last_logon": "2026-11-23",
+      "pwd_last_set": "2024-09-01",
+      "created": "2021-01-11",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1202",
+      "findings": 2
+    },
+    {
+      "sam": "j.ortega",
+      "dn": "CN=j.ortega,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-02-14",
+      "pwd_last_set": "2026-11-03",
+      "created": "2021-09-17",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1248",
+      "findings": 1
+    },
+    {
+      "sam": "j.pereira",
+      "dn": "CN=j.pereira,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-10",
+      "pwd_last_set": "2026-09-24",
+      "created": "2021-12-02",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1236",
+      "findings": 0
+    },
+    {
+      "sam": "k.brandt",
+      "dn": "CN=k.brandt,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-23",
+      "pwd_last_set": "2026-11-04",
+      "created": "2021-09-02",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1219",
+      "findings": 0
+    },
+    {
+      "sam": "k.dahl",
+      "dn": "CN=k.dahl,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-13",
+      "pwd_last_set": "2026-09-29",
+      "created": "2025-01-13",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1250",
+      "findings": 0
+    },
+    {
+      "sam": "k.fischer",
+      "dn": "CN=k.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-20",
+      "pwd_last_set": "2026-11-08",
+      "created": "2022-05-27",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1235",
+      "findings": 0
+    },
+    {
+      "sam": "k.nakamura",
+      "dn": "CN=k.nakamura,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-11",
+      "pwd_last_set": "2026-08-23",
+      "created": "2021-08-08",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1207",
+      "findings": 1
+    },
+    {
+      "sam": "k.quist",
+      "dn": "CN=k.quist,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": null,
+      "pwd_last_set": "2026-09-19",
+      "created": "2026-05-14",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1253",
+      "findings": 1
+    },
+    {
+      "sam": "krbtgt",
+      "dn": "CN=krbtgt,CN=Users,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": false,
+      "privileged": false,
+      "last_logon": null,
+      "pwd_last_set": "2024-06-03",
+      "created": "2019-03-04",
+      "uac": 514,
+      "uac_flags": [
+        "ACCOUNTDISABLE",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-502",
+      "findings": 1
+    },
+    {
+      "sam": "m.lindqvist-adm",
+      "dn": "CN=m.lindqvist-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": true,
+      "last_logon": "2026-06-24",
+      "pwd_last_set": "2026-05-15",
+      "created": "2020-07-01",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1203",
+      "findings": 2
+    },
+    {
+      "sam": "m.ortega",
+      "dn": "CN=m.ortega,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-17",
+      "pwd_last_set": "2026-09-19",
+      "created": "2019-06-11",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1227",
+      "findings": 0
+    },
+    {
+      "sam": "m.tanaka",
+      "dn": "CN=m.tanaka,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2025-11-28",
+      "pwd_last_set": "2026-10-21",
+      "created": "2019-03-20",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1234",
+      "findings": 1
+    },
+    {
+      "sam": "n.brandt",
+      "dn": "CN=n.brandt,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-20",
+      "pwd_last_set": "2026-10-24",
+      "created": "2021-07-03",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1233",
+      "findings": 0
+    },
+    {
+      "sam": "n.hartley",
+      "dn": "CN=n.hartley,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-14",
+      "pwd_last_set": "2026-09-20",
+      "created": "2022-02-22",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1245",
+      "findings": 0
+    },
+    {
+      "sam": "o.fischer",
+      "dn": "CN=o.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": "2026-11-24",
+      "created": "2021-04-13",
+      "uac": 66048,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1220",
+      "findings": 1
+    },
+    {
+      "sam": "old.printadmin",
+      "dn": "CN=old.printadmin,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": false,
+      "privileged": true,
+      "last_logon": "2024-12-31",
+      "pwd_last_set": "2019-06-06",
+      "created": "2019-06-06",
+      "uac": 514,
+      "uac_flags": [
+        "ACCOUNTDISABLE",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1206",
+      "findings": 1
+    },
+    {
+      "sam": "p.hale",
+      "dn": "CN=p.hale,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": true,
+      "last_logon": "2026-11-26",
+      "pwd_last_set": "2026-10-02",
+      "created": "2023-04-04",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1205",
+      "findings": 1
+    },
+    {
+      "sam": "q.fischer",
+      "dn": "CN=q.fischer,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2025-12-28",
+      "pwd_last_set": "2026-10-03",
+      "created": "2023-05-01",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1242",
+      "findings": 1
+    },
+    {
+      "sam": "q.lund",
+      "dn": "CN=q.lund,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-24",
+      "pwd_last_set": "2026-10-07",
+      "created": "2023-11-05",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1230",
+      "findings": 0
+    },
+    {
+      "sam": "q.moreau",
+      "dn": "CN=q.moreau,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": "2026-09-18",
+      "created": "2023-08-11",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1238",
+      "findings": 0
+    },
+    {
+      "sam": "q.sorensen",
+      "dn": "CN=q.sorensen,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-25",
+      "pwd_last_set": "2026-10-18",
+      "created": "2025-01-06",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1252",
+      "findings": 0
+    },
+    {
+      "sam": "r.kowalski",
+      "dn": "CN=r.kowalski,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": false,
+      "privileged": false,
+      "last_logon": "2026-11-12",
+      "pwd_last_set": "2026-10-27",
+      "created": "2020-07-25",
+      "uac": 514,
+      "uac_flags": [
+        "ACCOUNTDISABLE",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1224",
+      "findings": 0
+    },
+    {
+      "sam": "r.ortega",
+      "dn": "CN=r.ortega,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-24",
+      "pwd_last_set": "2026-10-16",
+      "created": "2023-03-04",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1231",
+      "findings": 0
+    },
+    {
+      "sam": "r.santos",
+      "dn": "CN=r.santos,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-27",
+      "pwd_last_set": "2026-11-01",
+      "created": "2022-06-06",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1255",
+      "findings": 0
+    },
+    {
+      "sam": "r.sorensen",
+      "dn": "CN=r.sorensen,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-14",
+      "pwd_last_set": "2026-09-28",
+      "created": "2021-01-30",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1246",
+      "findings": 0
+    },
+    {
+      "sam": "r.tanaka",
+      "dn": "CN=r.tanaka,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-13",
+      "pwd_last_set": "2026-10-14",
+      "created": "2024-05-08",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1223",
+      "findings": 0
+    },
+    {
+      "sam": "s.dahl",
+      "dn": "CN=s.dahl,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2026-11-02",
+      "created": "2024-06-04",
+      "uac": 544,
+      "uac_flags": [
+        "PASSWD_NOTREQD",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1229",
+      "findings": 1
+    },
+    {
+      "sam": "svc-backup",
+      "dn": "CN=svc-backup,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": true,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2021-05-05",
+      "created": "2021-05-05",
+      "uac": 4260352,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD",
+        "DONT_REQ_PREAUTH"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1211",
+      "findings": 3
+    },
+    {
+      "sam": "svc-deploy",
+      "dn": "CN=svc-deploy,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": true,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2022-02-02",
+      "created": "2022-02-02",
+      "uac": 66048,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1210",
+      "findings": 4
+    },
+    {
+      "sam": "svc-legacyscan",
+      "dn": "CN=svc-legacyscan,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-01",
+      "pwd_last_set": "2019-09-09",
+      "created": "2019-09-09",
+      "uac": 4260352,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD",
+        "DONT_REQ_PREAUTH"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1212",
+      "findings": 2
+    },
+    {
+      "sam": "svc-oldcrm",
+      "dn": "CN=svc-oldcrm,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2025-10-07",
+      "pwd_last_set": "2019-04-04",
+      "created": "2019-04-04",
+      "uac": 66080,
+      "uac_flags": [
+        "PASSWD_NOTREQD",
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1213",
+      "findings": 3
+    },
+    {
+      "sam": "svc-sql",
+      "dn": "CN=svc-sql,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2020-10-10",
+      "created": "2020-10-10",
+      "uac": 66048,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1208",
+      "findings": 2
+    },
+    {
+      "sam": "svc-web",
+      "dn": "CN=svc-web,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-29",
+      "pwd_last_set": "2021-03-03",
+      "created": "2021-03-03",
+      "uac": 16843264,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD",
+        "TRUSTED_TO_AUTH_FOR_DELEGATION"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1209",
+      "findings": 3
+    },
+    {
+      "sam": "t.berg-adm",
+      "dn": "CN=t.berg-adm,OU=Admins,OU=Tier0,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": false,
+      "privileged": true,
+      "last_logon": "2026-02-04",
+      "pwd_last_set": "2020-02-02",
+      "created": "2020-02-02",
+      "uac": 514,
+      "uac_flags": [
+        "ACCOUNTDISABLE",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1204",
+      "findings": 1
+    },
+    {
+      "sam": "t.castillo",
+      "dn": "CN=t.castillo,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": false,
+      "privileged": false,
+      "last_logon": "2026-11-16",
+      "pwd_last_set": "2026-09-23",
+      "created": "2023-04-13",
+      "uac": 514,
+      "uac_flags": [
+        "ACCOUNTDISABLE",
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1251",
+      "findings": 0
+    },
+    {
+      "sam": "t.dahl",
+      "dn": "CN=t.dahl,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-18",
+      "pwd_last_set": "2026-11-17",
+      "created": "2021-03-11",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1221",
+      "findings": 0
+    },
+    {
+      "sam": "t.rahman",
+      "dn": "CN=t.rahman,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-29",
+      "pwd_last_set": "2026-11-18",
+      "created": "2020-01-27",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1225",
+      "findings": 0
+    },
+    {
+      "sam": "t.sorensen",
+      "dn": "CN=t.sorensen,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-17",
+      "pwd_last_set": "2026-09-21",
+      "created": "2024-12-26",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1228",
+      "findings": 0
+    },
+    {
+      "sam": "u.kowalski",
+      "dn": "CN=u.kowalski,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-23",
+      "pwd_last_set": "2026-09-21",
+      "created": "2022-09-17",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1239",
+      "findings": 0
+    },
+    {
+      "sam": "u.moreau",
+      "dn": "CN=u.moreau,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-12-01",
+      "pwd_last_set": "2026-09-25",
+      "created": "2024-10-01",
+      "uac": 66048,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_EXPIRE_PASSWORD"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1244",
+      "findings": 1
+    },
+    {
+      "sam": "v.ibarra",
+      "dn": "CN=v.ibarra,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-29",
+      "pwd_last_set": "2026-11-12",
+      "created": "2020-06-06",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1243",
+      "findings": 0
+    },
+    {
+      "sam": "v.moreau",
+      "dn": "CN=v.moreau,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-13",
+      "pwd_last_set": "2026-10-05",
+      "created": "2023-04-17",
+      "uac": 4194816,
+      "uac_flags": [
+        "NORMAL_ACCOUNT",
+        "DONT_REQ_PREAUTH"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1240",
+      "findings": 1
+    },
+    {
+      "sam": "x.ibarra",
+      "dn": "CN=x.ibarra,OU=Staff,OU=Corp,DC=corp,DC=example",
+      "kind": "user",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2025-12-15",
+      "pwd_last_set": "2026-10-19",
+      "created": "2024-12-19",
+      "uac": 512,
+      "uac_flags": [
+        "NORMAL_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1226",
+      "findings": 1
+    },
+    {
+      "sam": "gmsa-sched",
+      "dn": "CN=gmsa-sched,OU=Service Accounts,OU=Corp,DC=corp,DC=example",
+      "kind": "gmsa",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2023-01-01",
+      "created": "2023-01-01",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1214",
+      "findings": 0
+    },
+    {
+      "sam": "APP01$",
+      "dn": "CN=APP01,OU=Servers,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-29",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1258",
+      "findings": 0
+    },
+    {
+      "sam": "APP02$",
+      "dn": "CN=APP02,OU=Servers,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 528384,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT",
+        "TRUSTED_FOR_DELEGATION"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1259",
+      "findings": 1
+    },
+    {
+      "sam": "DC01$",
+      "dn": "CN=DC01,OU=Domain Controllers,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 532480,
+      "uac_flags": [
+        "SERVER_TRUST_ACCOUNT",
+        "TRUSTED_FOR_DELEGATION"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1256",
+      "findings": 0
+    },
+    {
+      "sam": "DC02$",
+      "dn": "CN=DC02,OU=Domain Controllers,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 532480,
+      "uac_flags": [
+        "SERVER_TRUST_ACCOUNT",
+        "TRUSTED_FOR_DELEGATION"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1257",
+      "findings": 0
+    },
+    {
+      "sam": "FILE01$",
+      "dn": "CN=FILE01,OU=Servers,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1260",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0001$",
+      "dn": "CN=WS-0001,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-30",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1261",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0002$",
+      "dn": "CN=WS-0002,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-20",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1262",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0003$",
+      "dn": "CN=WS-0003,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-12",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1263",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0004$",
+      "dn": "CN=WS-0004,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-05-11",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1264",
+      "findings": 1
+    },
+    {
+      "sam": "WS-0005$",
+      "dn": "CN=WS-0005,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-26",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1265",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0006$",
+      "dn": "CN=WS-0006,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-25",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1266",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0007$",
+      "dn": "CN=WS-0007,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-28",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1267",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0008$",
+      "dn": "CN=WS-0008,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-26",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1268",
+      "findings": 0
+    },
+    {
+      "sam": "WS-0009$",
+      "dn": "CN=WS-0009,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-05-06",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1269",
+      "findings": 1
+    },
+    {
+      "sam": "WS-0010$",
+      "dn": "CN=WS-0010,OU=Workstations,OU=Corp,DC=corp,DC=example",
+      "kind": "computer",
+      "enabled": true,
+      "privileged": false,
+      "last_logon": "2026-11-18",
+      "pwd_last_set": "2026-11-16",
+      "created": "2019-03-04",
+      "uac": 4096,
+      "uac_flags": [
+        "WORKSTATION_TRUST_ACCOUNT"
+      ],
+      "sid": "S-1-5-21-1111111111-2222222222-3333333333-1270",
+      "findings": 0
+    }
+  ],
+  "warnings": []
+}
