@@ -123,6 +123,12 @@ python -m pytest -q
 - Microsoft Learn, UserAccountControl property flags: https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/useraccountcontrol-manipulate-account-properties
 - RFC 2849, The LDAP Data Interchange Format (LDIF): https://www.rfc-editor.org/rfc/rfc2849
 
+## Related projects
+
+- [mfa-audit](https://github.com/chasebuilds/mfa-audit): identity provider export auditor
+- [access-review](https://github.com/chasebuilds/access-review): user access review and certification
+- [win-baseline](https://github.com/chasebuilds/win-baseline): Windows hardening baseline comparator
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
