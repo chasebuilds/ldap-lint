@@ -103,6 +103,8 @@ Privileged groups (effective accounts):
 ## Honest limits
 
 - **Offline snapshot only.** It sees what was exported, at the moment it was exported. Attributes missing from the export are simply not checked.
+- **Never connects to a directory.** No LDAP, network or live Active Directory access; it only reads files you give it.
+- **Not affiliated with Microsoft.** Active Directory is a Microsoft product; this is an independent tool. Microsoft Learn is cited only as a reference for flag values.
 - **No ACL, GPO or trust analysis.** Rights granted through object permissions, GPO user rights assignments, delegated OU control or trusts are invisible to it.
 - **No attack-path graph.** Privilege is computed from group nesting and `primaryGroupID` only, not BloodHound-style paths through sessions, ACLs or local admin rights.
 - **Heuristics.** `lastLogonTimestamp` replicates lazily (it can lag the real last logon by days), "privileged" means the eight groups above plus RID 500, and severities are judgment calls, not a standard.
