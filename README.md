@@ -130,6 +130,7 @@ python -m pytest -q
 - [mfa-audit](https://github.com/chasebuilds/mfa-audit): identity provider export auditor
 - [access-review](https://github.com/chasebuilds/access-review): user access review and certification
 - [win-baseline](https://github.com/chasebuilds/win-baseline): Windows hardening baseline comparator
+- [gpo-lint](https://github.com/chasebuilds/gpo-lint): offline Group Policy auditor
 
 ## License
 
