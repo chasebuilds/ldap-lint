@@ -43,7 +43,7 @@ def test_demo_data_uses_example_domain_only():
 
 def test_readme_cites_only_checked_urls():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    urls = {u for u in re.findall(r"https?://[^s)>]]+", text) if not u.startswith("https://github.com/chasebuilds/")}
+    urls = {u for u in re.findall(r"https?://[^\s)>\]]+", text) if not u.startswith("https://github.com/chasebuilds/")}
     allowed = {
         "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/useraccountcontrol-manipulate-account-properties",
         "https://www.rfc-editor.org/rfc/rfc2849",
